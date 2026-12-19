@@ -138,21 +138,29 @@ download_ndk() {
 }
 
 configure_ndk_env() {
-    local ndk_version="r30"
-    local ndk_dir="${HOME}/Android/Ndk/android-ndk-${ndk_version}"
     local env_script="${WORKSPACE_DIR}/kernel-env.sh"
+    local clang_bin clang_root rustc_bin bindgen_bin
 
-    log "Configuring kernel build environment in ${env_script}..."
+    clang_bin="$(command -v clang || true)"
+    rustc_bin="$(command -v rustc || true)"
+    bindgen_bin="$(command -v bindgen || true)"
+    if [[ -z "${clang_bin}" || -z "${rustc_bin}" || -z "${bindgen_bin}" ]]; then
+        error "Missing system kernel toolchain binaries (need clang, rustc, bindgen in PATH)."
+        return 1
+    fi
+    clang_root="$(dirname "$(dirname "${clang_bin}")")"
+
+    log "Configuring system LLVM + Rust kernel build environment in ${env_script}..."
     cat <<EOF > "${env_script}"
 #!/usr/bin/env bash
-# Kernel build environment using Android NDK ${ndk_version}
-export NDK_HOME="${ndk_dir}"
-export PATH="${ndk_dir}/toolchains/llvm/prebuilt/linux-x86_64/bin:\${PATH}"
-export TARGET_KERNEL_CLANG_PATH="${ndk_dir}/toolchains/llvm/prebuilt/linux-x86_64"
+# Kernel build environment using system LLVM + Rust
+export TARGET_KERNEL_CLANG_PATH="${clang_root}"
 export CLANG_TRIPLE="aarch64-linux-gnu-"
 export CROSS_COMPILE="aarch64-linux-gnu-"
 export LLVM=1
 export LLVM_IAS=1
+export RUSTC="${rustc_bin}"
+export BINDGEN="${bindgen_bin}"
 EOF
     chmod +x "${env_script}"
     log "Environment script created: ${env_script}"
@@ -522,10 +530,8 @@ apply_rom_patches
 if [[ -d "${WORKSPACE_DIR}/kernel/cubot/marlon" ]]; then
     log "Initializing kernel submodules (MySU)..."
     git -C "${WORKSPACE_DIR}/kernel/cubot/marlon" submodule update --init --recursive || true
-    download_ndk
     configure_ndk_env
 elif [[ "${ROM}" != "twrp" ]]; then
-    download_ndk
     configure_ndk_env
 fi
 

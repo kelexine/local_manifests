@@ -54,9 +54,6 @@ INCREMENTAL_ZIP_PATH=""
 
 readonly KERNEL_SRC="${WORKSPACE_ROOT}/kernel/cubot/${DEVICE}"
 
-readonly NDK_DIR="${HOME}/Android/Ndk/android-ndk-r30"
-readonly NDK_BIN="${NDK_DIR}/toolchains/llvm/prebuilt/linux-x86_64/bin"
-
 readonly LOG_DIR="${WORKSPACE_ROOT}/logs"
 readonly SCRIPT_BASE="$(basename "${0}" .sh)"
 readonly LOG_TIMESTAMP="$(date +'%Y%m%d_%H%M%S')"
@@ -296,17 +293,23 @@ warn_release_prerequisites() {
 
 verify_prerequisites() {
     log "Verifying build prerequisites..."
-    [[ -d "${NDK_BIN}" ]] || die "NDK r30 toolchain not found at ${NDK_BIN}. Please run setup.sh first."
+    local tool
+    for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip rustc bindgen; do
+        command -v "${tool}" >/dev/null 2>&1 || die "Required host toolchain binary '${tool}' not found in PATH."
+    done
     [[ -f "${WORKSPACE_ROOT}/build/envsetup.sh" ]] || die "Workspace root is not an Android build tree (${WORKSPACE_ROOT})."
     [[ -d "${KERNEL_SRC}" ]] || die "Kernel source missing at ${KERNEL_SRC}."
 }
 
 setup_kernel_toolchain_env() {
-    log "Configuring Android NDK r30 LLVM environment for kernel compilation..."
-    export PATH="${NDK_BIN}:${PATH}"
-    # BoardConfigKernel.mk appends /bin/clang to this path, so point to
-    # the parent of bin/ (linux-x86_64), not bin/ itself — else we get /bin/bin/clang.
-    export TARGET_KERNEL_CLANG_PATH="${NDK_BIN%/bin}"
+    local clang_bin clang_root rustc_bin bindgen_bin
+    clang_bin="$(command -v clang)"
+    clang_root="$(dirname "$(dirname "${clang_bin}")")"
+    rustc_bin="$(command -v rustc)"
+    bindgen_bin="$(command -v bindgen)"
+    log "Configuring system LLVM + Rust environment for kernel compilation (${clang_bin}, ${rustc_bin})..."
+    # BoardConfigKernel.mk appends /bin/clang to this path, so point to the prefix (e.g. /usr).
+    export TARGET_KERNEL_CLANG_PATH="${clang_root}"
     export CLANG_TRIPLE="aarch64-linux-gnu-"
     export CROSS_COMPILE="aarch64-linux-gnu-"
     export LLVM=1
@@ -319,6 +322,8 @@ setup_kernel_toolchain_env() {
     export OBJCOPY="llvm-objcopy"
     export OBJDUMP="llvm-objdump"
     export STRIP="llvm-strip"
+    export RUSTC="${rustc_bin}"
+    export BINDGEN="${bindgen_bin}"
     export KCFLAGS="-Wno-unused-command-line-argument"
     export CFLAGS="-Wno-unused-command-line-argument"
     export CFLAGS_MODULE="-Wno-unused-command-line-argument"

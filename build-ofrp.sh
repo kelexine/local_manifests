@@ -22,8 +22,6 @@ RELEASE_PRERELEASE=false
 
 readonly DEVICE_TREE_DIR="${WORKSPACE_ROOT}/device/cubot/${DEVICE}"
 readonly KERNEL_SRC="${WORKSPACE_ROOT}/kernel/cubot/${DEVICE}"
-readonly NDK_DIR="${HOME}/Android/Ndk/android-ndk-r30"
-readonly NDK_BIN="${NDK_DIR}/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
 readonly LOG_DIR="${WORKSPACE_ROOT}/logs"
 readonly SCRIPT_BASE="$(basename "${0}" .sh)"
@@ -158,8 +156,8 @@ verify_prerequisites() {
             fi
             warn "Kernel source missing at ${KERNEL_SRC}; falling back to stock prebuilt kernel."
             INLINE_KERNEL=false
-        elif [[ ! -d "${NDK_BIN}" ]]; then
-            die "NDK r30 toolchain not found at ${NDK_BIN}. Please run setup.sh first."
+        elif ! command -v clang >/dev/null 2>&1 || ! command -v rustc >/dev/null 2>&1 || ! command -v bindgen >/dev/null 2>&1; then
+            die "Required system LLVM/Rust toolchain (clang, rustc, bindgen) not found in PATH."
         fi
     fi
 }
@@ -196,9 +194,13 @@ setup_inline_kernel_env() {
         export TARGET_FORCE_PREBUILT_KERNEL="true"
         return 0
     fi
-    log "Configuring Android NDK r30 LLVM environment for inline kernel compilation..."
-    export PATH="${NDK_BIN}:${PATH}"
-    export TARGET_KERNEL_CLANG_PATH="${NDK_BIN%/bin}"
+    local clang_bin clang_root rustc_bin bindgen_bin
+    clang_bin="$(command -v clang)"
+    clang_root="$(dirname "$(dirname "${clang_bin}")")"
+    rustc_bin="$(command -v rustc)"
+    bindgen_bin="$(command -v bindgen)"
+    log "Configuring system LLVM + Rust environment for inline kernel compilation (${clang_bin}, ${rustc_bin})..."
+    export TARGET_KERNEL_CLANG_PATH="${clang_root}"
     unset TARGET_FORCE_PREBUILT_KERNEL
     export CLANG_TRIPLE="aarch64-linux-gnu-"
     export CROSS_COMPILE="aarch64-linux-gnu-"
@@ -212,6 +214,8 @@ setup_inline_kernel_env() {
     export OBJCOPY="llvm-objcopy"
     export OBJDUMP="llvm-objdump"
     export STRIP="llvm-strip"
+    export RUSTC="${rustc_bin}"
+    export BINDGEN="${bindgen_bin}"
 }
 
 init_ofrp_environment() {
