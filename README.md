@@ -40,7 +40,6 @@ Run `./setup.sh --help` for the full list of supported ROM/branch combinations. 
 | :--- | :--- | :--- |
 | `axion.xml` ⭐ | AxionOS | `axion` |
 | `lineage-23.2.xml` | LineageOS 23.2 | `lineage-23.2` |
-| `lineage-19.1.xml` | LineageOS 19.1 | `lineage-19.1` |
 | `twrp-12.1.xml` | TWRP 12.1 | `marlon-12.1` |
 | `ofrp-12.1.xml` | OrangeFox 12.1 | `main` |
 
@@ -86,14 +85,12 @@ repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune -j$(nproc)
 | **LineageOS 23.2 Vendor** | `lineage-23.2.xml` | `vendor/cubot/marlon` | `kelexine/android_vendor_cubot_marlon` | `lineage-23.2` |
 | **TWRP 12.1 Recovery** | `twrp-12.1.xml` | `device/cubot/marlon` | `kelexine/twrp_device_cubot_marlon` | `marlon-12.1` |
 | **OrangeFox 12.1 Recovery** | `ofrp-12.1.xml` | `device/cubot/marlon` | `kelexine/ofrp_device_cubot_marlon` | `main` |
-| **LineageOS 19.1 Device** | `lineage-19.1.xml` | `device/cubot/marlon` | `kelexine/android_device_cubot_marlon` | `lineage-19.1` |
-| **LineageOS 19.1 Vendor** | `lineage-19.1.xml` | `vendor/cubot/marlon` | `kelexine/android_vendor_cubot_marlon` | `lineage-19.1` |
-| **Kernel Source** | All manifests | `kernel/cubot/marlon` | `kelexine/android_kernel_cubot_mt6765` | `marlon-cip` |
+| **Kernel Source** | All manifests | `kernel/cubot/marlon` | `kelexine/android_kernel_cubot_mt6765-7.3` | `marlon-7.3` |
 
 All targets also pull `LineageOS/android_device_mediatek_sepolicy_vndr` (on `lineage-23.2`) into `device/mediatek/sepolicy_vndr`.
 
-### Kernel Toolchain (Android NDK r30)
-The kernel compiles with LLVM/Clang from Android NDK r30. `setup.sh` automatically downloads and verifies the NDK at `~/Android/Ndk/android-ndk-r30` and generates `${WORKSPACE_DIR}/kernel-env.sh`. Source this script before starting your ROM build to export `TARGET_KERNEL_CLANG_PATH` and LLVM cross-compilation flags.
+### Kernel Toolchain (System LLVM + Rust)
+The Linux 7.3 kernel compiles with system LLVM/Clang (`clang`, `ld.lld`, `llvm-*`), `rustc`, and `bindgen` from `PATH`. `setup.sh` verifies those tools and generates `${WORKSPACE_DIR}/kernel-env.sh`. Source this script before starting your ROM build to export `TARGET_KERNEL_CLANG_PATH`, `RUSTC`, `BINDGEN`, and LLVM cross-compilation flags.
 
 ## Publishing Releases: `push-release.sh`
 
